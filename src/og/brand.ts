@@ -1,6 +1,7 @@
 import 'server-only';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import sharp from 'sharp';
 
 // Shared pieces for the link-preview images (WhatsApp, X, Facebook, LinkedIn).
 // Files live in src/og and are bundled with the server via outputFileTracingIncludes in next.config.ts.
@@ -31,3 +32,13 @@ export const brandImages = async () => ({
 });
 
 export const C = { ink: '#0F1E15', green: '#162A1E', cream: '#FFF8EC', gold: '#C8A96B', goldLight: '#E6C27A' };
+
+/**
+ * Link previews are photos, so a JPEG is about 10x smaller than the PNG that ImageResponse makes.
+ * WhatsApp skips preview images that are too big, so this keeps them well under its limit.
+ */
+export async function asJpeg(res: Response): Promise<Response> {
+  const png = Buffer.from(await res.arrayBuffer());
+  const jpg = await sharp(png).jpeg({ quality: 82, mozjpeg: true }).toBuffer();
+  return new Response(new Uint8Array(jpg), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': res.headers.get('Cache-Control') ?? 'public, max-age=3600' } });
+}

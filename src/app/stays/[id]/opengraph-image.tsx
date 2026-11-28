@@ -2,11 +2,11 @@ import { ImageResponse } from 'next/og';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { getPublishedListing, getPublishedSlugs } from '@/lib/properties';
-import { C, OG_SIZE, brandImages, ogFonts } from '@/og/brand';
+import { C, OG_SIZE, asJpeg, brandImages, ogFonts } from '@/og/brand';
 
 export const alt = 'A space on Hibare Stays in Kigali';
 export const size = OG_SIZE;
-export const contentType = 'image/png';
+export const contentType = 'image/jpeg';
 
 export async function generateStaticParams() {
   const slugs = await getPublishedSlugs();
@@ -41,7 +41,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
   const details = listing ? [listing.place, listing.beds === 'Studio' ? 'Studio' : `${listing.beds} bed`, listing.furnished].join(' · ') : 'Stays · Rentals · Movers in Kigali';
   const titleSize = title.length > 26 ? 76 : 92;
 
-  return new ImageResponse(
+  return asJpeg(new ImageResponse(
     (
       <div style={{ width: '100%', height: '100%', display: 'flex', position: 'relative', background: C.ink }}>
         <img src={photo} alt="" width={1200} height={630} style={{ position: 'absolute', left: 0, top: 0, width: 1200, height: 630, objectFit: 'cover' }} />
@@ -77,5 +77,5 @@ export default async function Image({ params }: { params: Promise<{ id: string }
       </div>
     ),
     { ...size, fonts },
-  );
+  ));
 }

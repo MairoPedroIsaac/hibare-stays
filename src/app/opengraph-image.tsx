@@ -1,14 +1,14 @@
 import { ImageResponse } from 'next/og';
-import { C, OG_SIZE, brandImages, ogFonts } from '@/og/brand';
+import { C, OG_SIZE, asJpeg, brandImages, ogFonts } from '@/og/brand';
 
 export const alt = 'Hibare: find a place to call yours in Kigali. Stays, rentals and movers.';
 export const size = OG_SIZE;
-export const contentType = 'image/png';
+export const contentType = 'image/jpeg';
 
 // The default link preview for every page that doesn't have its own.
 export default async function Image() {
   const [fonts, img] = await Promise.all([ogFonts(), brandImages()]);
-  return new ImageResponse(
+  return asJpeg(new ImageResponse(
     (
       <div style={{ width: '100%', height: '100%', display: 'flex', position: 'relative', background: C.ink }}>
         <img src={img.sunset} alt="" width={1200} height={638} style={{ position: 'absolute', left: 0, top: 0, width: 1200, height: 638, objectFit: 'cover' }} />
@@ -38,5 +38,5 @@ export default async function Image() {
       </div>
     ),
     { ...size, fonts },
-  );
+  ));
 }
