@@ -1,6 +1,8 @@
 import NextAuth, { type DefaultSession } from 'next-auth';
 import Google from 'next-auth/providers/google';
+import Credentials from 'next-auth/providers/credentials';
 import { db } from '@/lib/db';
+import { checkPassword, normaliseEmail } from '@/lib/passwords';
 
 declare module 'next-auth' {
   interface Session {
@@ -11,27 +13,51 @@ declare module 'next-auth' {
 /** True once AUTH_GOOGLE_ID and AUTH_GOOGLE_SECRET are filled in .env. */
 export const googleReady = !!(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
 
-// Visitors sign in with Google. The session lives in a signed cookie (no database lookup per page),
-// and each person is saved once in the User table so their enquiries and bookings can be linked to them.
+// Visitors sign in with Google or with an email and password. The session lives in a signed
+// cookie (no database lookup per page), and each person is one row in the User table so their
+// enquiries and bookings can be linked to them.
 export const { handlers, auth, signIn, signOut } = NextAuth({
-  providers: [Google],
+  providers: [
+    Google,
+    Credentials({
+      id: 'password',
+      credentials: { email: {}, password: {} },
+      async authorize(creds) {
+        const email = normaliseEmail(creds?.email);
+        const password = typeof creds?.password === 'string' ? creds.password : '';
+        if (!email || !password) return null;
+        const user = await db.user.findUnique({ where: { email }, select: { id: true, email: true, name: true, image: true, passwordHash: true } });
+        if (!user || !(await checkPassword(password, user.passwordHash))) return null;
+        return { id: user.id, email: user.email, name: user.name, image: user.image };
+      },
+    }),
+  ],
   pages: { signIn: '/signin', error: '/signin' },
   session: { strategy: 'jwt', maxAge: 60 * 60 * 24 * 90 },
   trustHost: true,
   callbacks: {
-    signIn({ user, profile }) {
-      return !!user.email && profile?.email_verified !== false;
+    signIn({ user, account, profile }) {
+      if (account?.provider === 'google') return !!user.email && profile?.email_verified !== false;
+      return !!user.email;
     },
-    async jwt({ token, user }) {
-      if (user?.email) {
+    async jwt({ token, user, account }) {
+      if (user?.email && account?.provider === 'google') {
+        const email = user.email.toLowerCase();
+        const existing = await db.user.findUnique({ where: { email }, select: { emailVerified: true } });
         const row = await db.user.upsert({
-          where: { email: user.email },
-          update: { name: user.name ?? undefined, image: user.image ?? undefined },
-          create: { email: user.email, name: user.name, image: user.image, emailVerified: new Date() },
+          where: { email },
+          // Google proves the person owns this email. If someone had made a password account
+          // with this email without proving it, that password is removed so only the owner gets in.
+          update: { name: user.name ?? undefined, image: user.image ?? undefined, emailVerified: new Date(), ...(existing && !existing.emailVerified ? { passwordHash: null } : {}) },
+          create: { email, name: user.name, image: user.image, emailVerified: new Date() },
           select: { id: true, role: true },
         });
         token.uid = row.id;
         token.role = row.role;
+      } else if (user?.id) {
+        const row = await db.user.findUnique({ where: { id: user.id }, select: { id: true, role: true } });
+        token.uid = row?.id;
+        token.role = row?.role;
       }
       return token;
     },

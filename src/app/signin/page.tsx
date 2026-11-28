@@ -1,23 +1,21 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { auth, googleReady, signIn } from '@/auth';
+import AuthShell, { AuthPage, safeNext } from '@/components/auth/AuthShell';
+import { PasswordSignInForm } from '@/components/auth/AuthForms';
 
 export const metadata: Metadata = { title: 'Sign in', robots: { index: false } };
 
 export default function SignInPage({ searchParams }: PageProps<'/signin'>) {
   return (
-    <div style={{ maxWidth: 460, margin: '0 auto', padding: 'clamp(56px,10vw,120px) clamp(16px,4vw,32px)', boxSizing: 'border-box', minHeight: '60vh' }}>
+    <AuthPage>
       <Suspense fallback={null}>
         <SignIn searchParams={searchParams} />
       </Suspense>
-    </div>
+    </AuthPage>
   );
 }
-
-// Only send people back to a page on this site.
-const safeNext = (v: unknown) => (typeof v === 'string' && v.startsWith('/') && !v.startsWith('//') ? v : '/account');
 
 async function SignIn({ searchParams }: { searchParams: PageProps<'/signin'>['searchParams'] }) {
   const sp = await searchParams;
@@ -30,29 +28,23 @@ async function SignIn({ searchParams }: { searchParams: PageProps<'/signin'>['se
   }
 
   return (
-    <>
-      <h1 style={{ margin: 0, fontFamily: 'var(--font-serif)', fontSize: 'clamp(42px,6vw,60px)', lineHeight: 0.98, fontWeight: 600, color: '#162A1E' }}>Sign in to Hibare.</h1>
-      <p style={{ margin: '14px 0 30px', fontSize: 17, color: '#5B6258' }}>Keep track of your enquiries, moves and listings in one place. New here? Signing in with Google creates your account.</p>
-
-      {googleReady ? (
-        <form action={withGoogle}>
-          <button type="submit" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, width: '100%', minHeight: 54, borderRadius: 999, border: '1.5px solid #162A1E', background: '#FFFCF6', color: '#162A1E', font: 'inherit', fontSize: 16, fontWeight: 700, cursor: 'pointer' }}>
-            <GoogleMark />
-            Continue with Google
-          </button>
-        </form>
-      ) : (
-        <p role="status" style={{ margin: 0, padding: '14px 16px', borderLeft: '3px solid #C8A96B', background: '#FBF1DC', color: '#5B4A22', fontSize: 15 }}>
-          Google sign-in is being set up and will be ready soon.
-        </p>
+    <AuthShell title="Sign in to Hibare." intro="Keep track of your enquiries, moves and listings in one place.">
+      {googleReady && (
+        <>
+          <form action={withGoogle}>
+            <button type="submit" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, width: '100%', minHeight: 54, borderRadius: 999, border: '1.5px solid #162A1E', background: '#FFFCF6', color: '#162A1E', font: 'inherit', fontSize: 16, fontWeight: 700, cursor: 'pointer' }}>
+              <GoogleMark />
+              Continue with Google
+            </button>
+          </form>
+          <div aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: 14, margin: '22px 0', color: '#8B8F86', fontSize: 13, fontWeight: 600 }}>
+            <span style={{ flex: 1, height: 1, background: '#E3D8C3' }} />or with your email<span style={{ flex: 1, height: 1, background: '#E3D8C3' }} />
+          </div>
+        </>
       )}
-
+      <PasswordSignInForm next={next} />
       {sp.error && <p role="alert" style={{ margin: '16px 0 0', fontSize: 14, fontWeight: 600, color: '#9A3B24' }}>That sign-in didn&apos;t go through. Please try again.</p>}
-
-      <p style={{ margin: '28px 0 0', fontSize: 13, color: '#8B8F86' }}>
-        By continuing you agree to our <Link href="/terms" style={{ color: '#162A1E' }}>Terms</Link> and <Link href="/privacy" style={{ color: '#162A1E' }}>Privacy Policy</Link>.
-      </p>
-    </>
+    </AuthShell>
   );
 }
 

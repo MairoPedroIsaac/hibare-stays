@@ -134,6 +134,7 @@ model User {
   name          String?
   email         String?       @unique
   emailVerified DateTime?
+  passwordHash  String? // only for email + password accounts (scrypt)
   image         String?
   phone         String? // WhatsApp number
   role          Role          @default(GUEST)

@@ -20,7 +20,7 @@ export default function AccountLink() {
     return () => { live = false; };
   }, [pathname]);
 
-  const current = pathname === '/account' || pathname === '/signin' ? 'page' : undefined;
+  const current = ['/account', '/signin', '/signup', '/forgot', '/reset'].includes(pathname) ? 'page' : undefined;
   if (who === undefined) return <span style={{ display: 'inline-block', minWidth: 72 }} />;
   if (!who) return <Link className="navlink" href={`/signin?next=${encodeURIComponent(pathname || '/')}`} aria-current={current}>Sign in</Link>;
   return (
