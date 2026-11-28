@@ -29,6 +29,14 @@ export const metadata: Metadata = {
     template: '%s · Hibare',
   },
   description: 'Stay, rent, or discover your next space in Kigali. Curated apartments, villas and studios, plus Hibare Movers and the Muse Network.',
+  openGraph: {
+    siteName: 'Hibare',
+    type: 'website',
+    locale: 'en_GB',
+    title: 'Hibare: find a place to call yours in Kigali',
+    description: 'Furnished stays, monthly and long-term rentals, and Hibare Movers. Browse spaces in Kiyovu, Kimihurura, Kacyiru, Nyarutarama and Gishushu.',
+  },
+  twitter: { card: 'summary_large_image' },
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {

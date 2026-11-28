@@ -20,7 +20,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return {
     title: `${l.title}, ${l.place}`,
     description: l.desc,
-    openGraph: { title: `${l.title} · Hibare`, description: l.desc, images: l.photos.slice(0, 1) },
+    // The preview image comes from ./opengraph-image.tsx (photo, name, area and price).
+    openGraph: { siteName: 'Hibare', type: 'website', title: `${l.title}, ${l.place} · Hibare`, description: `${l.price} ${l.unit}. ${l.desc}` },
   };
 }
 
