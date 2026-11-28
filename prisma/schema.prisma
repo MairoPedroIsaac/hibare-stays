@@ -1,0 +1,245 @@
+// Hibare database schema.
+// Docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum PropertyType {
+  APARTMENT
+  VILLA
+  STUDIO
+}
+
+enum StayType {
+  SHORT // priced per night
+  MONTHLY // priced per month, from 1 month
+  LONG // priced per month, 12+ months
+}
+
+enum PropertyStatus {
+  DRAFT // not on the site yet
+  PUBLISHED // shown on Stays
+  ARCHIVED // let, or taken down
+}
+
+enum SubmissionStatus {
+  NEW // just sent through "List a Property"
+  REVIEWED // the team has looked at it
+  PUBLISHED // turned into a published property
+  REJECTED
+}
+
+/// A landlord or host who owns one or more properties.
+model Owner {
+  id         String     @id @default(cuid())
+  name       String
+  phone      String // WhatsApp number
+  email      String?
+  notes      String?
+  properties Property[]
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+}
+
+/// A space shown on the Stays page.
+model Property {
+  id            String          @id @default(cuid())
+  slug          String          @unique // used in the URL: /stays/<slug>
+  title         String
+  tag           String // e.g. "FURNISHED · 1 BED"
+  neighbourhood String // e.g. "Kiyovu"
+  type          PropertyType
+  stay          StayType
+  priceUsd      Int // whole US dollars, per night for SHORT, per month otherwise
+  availability  String          @default("Available now") // e.g. "From 15 Dec"
+  beds          String // "Studio", "1", "2" ... "5+"
+  baths         String
+  furnished     Boolean         @default(true)
+  minStay       String // e.g. "1 month"
+  amenities     String[]
+  description   String
+  tone          String          @default("#EAE0CC") // card colour while photos load
+  featured      Boolean         @default(false)
+  status        PropertyStatus  @default(DRAFT)
+  photos        PropertyPhoto[]
+  owner         Owner?          @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  ownerId       String?
+  submission    Submission?
+  enquiries     Enquiry[]
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@index([status, neighbourhood])
+}
+
+/// One photo of a property. The lowest position is the cover.
+model PropertyPhoto {
+  id         String   @id @default(cuid())
+  url        String
+  alt        String?
+  position   Int      @default(0)
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  propertyId String
+
+  @@index([propertyId, position])
+}
+
+/// A "List a Property" form submission, waiting for the team to review.
+model Submission {
+  id            String           @id @default(cuid())
+  name          String
+  phone         String
+  title         String?
+  type          PropertyType
+  neighbourhood String
+  beds          String
+  baths         String
+  stay          StayType
+  priceUsd      Int
+  furnished     Boolean
+  amenities     String[]
+  description   String?
+  photoNames    String[] // file names the owner picked; the photos follow by email until uploads are added
+  photoUrls     String[] // photos uploaded to Cloudinary with the form
+  status        SubmissionStatus @default(NEW)
+  property      Property?        @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  propertyId    String?          @unique
+  user          User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userId        String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([status, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// People and sign-in (Auth.js / @auth/prisma-adapter)
+// ---------------------------------------------------------------------------
+
+enum Role {
+  GUEST // anyone who signs in
+  HOST // can manage their own properties
+  ADMIN // the Hibare team
+}
+
+/// Someone who signed in to the site.
+model User {
+  id            String        @id @default(cuid())
+  name          String?
+  email         String?       @unique
+  emailVerified DateTime?
+  image         String?
+  phone         String? // WhatsApp number
+  role          Role          @default(GUEST)
+  accounts      Account[]
+  sessions      Session[]
+  enquiries     Enquiry[]
+  moves         MoveBooking[]
+  submissions   Submission[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+/// A sign-in method linked to a user (e.g. Google). Managed by Auth.js.
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+/// A signed-in browser session. Managed by Auth.js.
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// One-time sign-in links sent by email. Managed by Auth.js.
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ---------------------------------------------------------------------------
+// Enquiries and bookings
+// ---------------------------------------------------------------------------
+
+enum RequestStatus {
+  NEW // just sent
+  CONTACTED // the team has replied
+  CONFIRMED // booked or agreed
+  CLOSED // done, cancelled or not a fit
+}
+
+/// "Send enquiry" on a listing page.
+model Enquiry {
+  id         String        @id @default(cuid())
+  name       String
+  phone      String // WhatsApp number
+  email      String?
+  moveInDate String? // as typed, e.g. "1 Dec" or "next month"
+  message    String?
+  status     RequestStatus @default(NEW)
+  property   Property?     @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  propertyId String?
+  user       User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userId     String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([status, createdAt])
+  @@index([propertyId])
+}
+
+enum Vehicle {
+  TRICYCLE
+  VAN
+  TRUCK // "Big van (open back)"
+}
+
+/// A Hibare Movers booking request.
+model MoveBooking {
+  id         String        @id @default(cuid())
+  name       String
+  phone      String // WhatsApp number
+  vehicle    Vehicle
+  fromArea   String
+  toArea     String
+  distanceKm Float
+  manualKm   Boolean       @default(false) // true if the customer typed the distance
+  quoteRwf   Int // price shown to the customer, in RWF
+  moveDate   String?
+  status     RequestStatus @default(NEW)
+  user       User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userId     String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([status, createdAt])
+}
