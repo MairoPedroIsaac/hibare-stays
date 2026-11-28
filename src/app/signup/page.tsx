@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { connection } from 'next/server';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -19,6 +20,7 @@ export default function SignUpPage({ searchParams }: PageProps<'/signup'>) {
 }
 
 async function SignUp({ searchParams }: { searchParams: PageProps<'/signup'>['searchParams'] }) {
+  await connection(); // per-visitor page: render at request time
   const next = safeNext((await searchParams).next);
   if ((await auth())?.user) redirect(next);
   return (

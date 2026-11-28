@@ -9,6 +9,11 @@ import { hashPassword, hashToken, looksLikeEmail, MIN_PASSWORD, newResetToken, n
 // Only send people back to a page on this site.
 const safeNext = (v: unknown) => (typeof v === 'string' && v.startsWith('/') && !v.startsWith('//') ? v : '/account');
 
+/** Starts Google sign-in, then comes back to the page the person was on. */
+export async function signInWithGoogle(form: FormData) {
+  await signIn('google', { redirectTo: safeNext(form.get('next')) });
+}
+
 /** Email + password sign-in. Returns an error message, or redirects on success. */
 export async function signInWithPassword(_prev: string, form: FormData): Promise<string> {
   const email = normaliseEmail(form.get('email'));

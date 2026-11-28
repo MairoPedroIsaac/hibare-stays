@@ -1,7 +1,9 @@
 import { Suspense } from 'react';
+import { connection } from 'next/server';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { auth, googleReady, signIn } from '@/auth';
+import { auth, googleReady } from '@/auth';
+import { signInWithGoogle } from './actions';
 import AuthShell, { AuthPage, safeNext } from '@/components/auth/AuthShell';
 import { PasswordSignInForm } from '@/components/auth/AuthForms';
 
@@ -18,20 +20,17 @@ export default function SignInPage({ searchParams }: PageProps<'/signin'>) {
 }
 
 async function SignIn({ searchParams }: { searchParams: PageProps<'/signin'>['searchParams'] }) {
+  await connection(); // per-visitor page: render at request time
   const sp = await searchParams;
   const next = safeNext(sp.next ?? sp.callbackUrl);
   if ((await auth())?.user) redirect(next);
-
-  async function withGoogle() {
-    'use server';
-    await signIn('google', { redirectTo: next });
-  }
 
   return (
     <AuthShell title="Sign in to Hibare." intro="Keep track of your enquiries, moves and listings in one place.">
       {googleReady && (
         <>
-          <form action={withGoogle}>
+          <form action={signInWithGoogle}>
+            <input type="hidden" name="next" value={next} />
             <button type="submit" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, width: '100%', minHeight: 54, borderRadius: 999, border: '1.5px solid #162A1E', background: '#FFFCF6', color: '#162A1E', font: 'inherit', fontSize: 16, fontWeight: 700, cursor: 'pointer' }}>
               <GoogleMark />
               Continue with Google

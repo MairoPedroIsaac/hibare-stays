@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { connection } from 'next/server';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import AuthShell, { AuthPage } from '@/components/auth/AuthShell';
@@ -17,6 +18,7 @@ export default function ResetPage({ searchParams }: PageProps<'/reset'>) {
 }
 
 async function Reset({ searchParams }: { searchParams: PageProps<'/reset'>['searchParams'] }) {
+  await connection(); // per-visitor page: render at request time
   const sp = await searchParams;
   const email = typeof sp.email === 'string' ? sp.email : '';
   const token = typeof sp.token === 'string' ? sp.token : '';

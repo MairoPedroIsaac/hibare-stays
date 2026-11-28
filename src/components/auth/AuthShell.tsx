@@ -17,8 +17,22 @@ export default function AuthShell({ title, intro, children, legal = true }: { ti
   );
 }
 
+/** Sign-in pages use a slim bar (logo + back to site) instead of the full site menu. */
 export function AuthPage({ children }: { children: ReactNode }) {
-  return <div style={{ maxWidth: 460, margin: '0 auto', padding: 'clamp(48px,9vw,104px) clamp(16px,4vw,32px)', boxSizing: 'border-box', minHeight: '60vh' }}>{children}</div>;
+  return (
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <header style={{ background: '#162A1E', color: '#F5EADC' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, maxWidth: 1080, margin: '0 auto', padding: '10px clamp(16px,4vw,48px)', boxSizing: 'border-box', minHeight: 60 }}>
+          <Link href="/" aria-label="Hibare home" style={{ display: 'inline-flex', alignItems: 'center', gap: 12 }}>
+            <img src="/assets/17eb3b0248f2b7e6bd1d2ecf01d518e1.png" alt="" style={{ height: 30, width: 'auto', display: 'block' }} />
+            <img src="/assets/e91e2eacb72890bf23bee965fe51afa4.png" alt="" style={{ height: 12, width: 'auto', display: 'block' }} />
+          </Link>
+          <Link href="/" style={{ color: '#F5EADC', fontSize: 14, fontWeight: 700, textUnderlineOffset: 4 }}>&larr; Back to site</Link>
+        </div>
+      </header>
+      <div style={{ flex: 1, width: '100%', maxWidth: 460, margin: '0 auto', padding: 'clamp(48px,9vw,96px) clamp(16px,4vw,32px)', boxSizing: 'border-box' }}>{children}</div>
+    </div>
+  );
 }
 
 // Only send people back to a page on this site.
