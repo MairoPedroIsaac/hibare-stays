@@ -40,5 +40,12 @@ export const C = { ink: '#0F1E15', green: '#162A1E', cream: '#FFF8EC', gold: '#C
 export async function asJpeg(res: Response): Promise<Response> {
   const png = Buffer.from(await res.arrayBuffer());
   const jpg = await sharp(png).jpeg({ quality: 82, mozjpeg: true }).toBuffer();
-  return new Response(new Uint8Array(jpg), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': res.headers.get('Cache-Control') ?? 'public, max-age=3600' } });
+  // A fixed size and a CDN cache: WhatsApp gives up on images that are slow or streamed in chunks.
+  return new Response(new Uint8Array(jpg), {
+    headers: {
+      'Content-Type': 'image/jpeg',
+      'Content-Length': String(jpg.length),
+      'Cache-Control': 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800',
+    },
+  });
 }
